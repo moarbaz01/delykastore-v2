@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { aluuAxios } from "@/lib/aluuAxios";
+import { extractAluuPlayerName, aluuFailureMessage } from "@/utils/aluu";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/utils/authOptions";
 
@@ -41,26 +42,15 @@ export async function POST(req: NextRequest) {
     });
 
     const data = response.data;
-    
-    // Process response based on standard Aluu name checker format
-    if (
-      data &&
-      (data.valid === "valid" ||
-        data.name ||
-        data.nickname ||
-        data.fullname ||
-        data.status === "success")
-    ) {
-      const playerName = data.name || data.nickname || data.fullname || "Player";
-      if (playerName.toLowerCase() === "na") {
-        return NextResponse.json({ success: false, message: "Invalid Player ID" });
-      }
+    const playerName = extractAluuPlayerName(data);
+    if (playerName) {
       return NextResponse.json({ success: true, name: playerName });
     }
 
-    return NextResponse.json({ 
-      success: false, 
-      message: data?.message || "Invalid Player ID or Server" 
+    return NextResponse.json({
+      success: false,
+      message: aluuFailureMessage(data),
+      raw: data,
     });
 
   } catch (error: any) {

@@ -1,6 +1,51 @@
 import axios from "axios";
 import { createOrderLog } from "./orderLogs";
 
+// Aluu's game-check response shape differs between games (e.g. Roblox
+// "via username" returns the name nested or in a message). Pull the player
+// name out of any of the known shapes; return null if the check failed.
+export function extractAluuPlayerName(data: any): string | null {
+  if (!data || typeof data !== "object") return null;
+  if (data.success === false || data.valid === "invalid") return null;
+
+  const sources = [data, data.data, data.result, data.player].filter(
+    (v) => v && typeof v === "object",
+  );
+  for (const src of sources) {
+    const name =
+      src.name ||
+      src.nickname ||
+      src.fullname ||
+      src.username ||
+      src.userName ||
+      src.displayName ||
+      src.display_name ||
+      src.player_name ||
+      src.playerName;
+    if (typeof name === "string" && name.trim()) {
+      if (name.trim().toLowerCase() === "na") return null;
+      return name.trim();
+    }
+  }
+
+  // e.g. { success: true, message: "Validated successfully: Kxaizzz" }
+  const msg = typeof data.message === "string" ? data.message : "";
+  const match = msg.match(/valid(?:ated)?\s+successfully:?\s*(.+)$/i);
+  if (match?.[1]?.trim()) return match[1].trim();
+
+  const ok =
+    data.valid === "valid" ||
+    data.valid === true ||
+    data.status === "success" ||
+    data.success === true;
+  return ok ? "Player" : null;
+}
+
+export function aluuFailureMessage(data: any): string {
+  return (typeof data?.message === "string" && data.message) ||
+    "Invalid Player ID or Server";
+}
+
 export async function checkAluuAccount({
   game_path,
   userId,
@@ -47,30 +92,18 @@ export async function checkAluuAccount({
     });
 
     const data = response.data;
+    const playerName = extractAluuPlayerName(data);
 
-    // Success: API returns player data directly
-    if (
-      data &&
-      (data.valid === "valid" ||
-        data.name ||
-        data.nickname ||
-        data.fullname ||
-        data.status === "success")
-    ) {
-      const playerName =
-        data.name || data.nickname || data.fullname || "Player";
+    if (playerName) return { name: playerName };
 
-      // "na" means the API couldn't find the player — treat as invalid ID
-      if (playerName.toLowerCase() === "na") {
-        return { error: true, message: "Invalid Player ID" };
-      }
-
-      return { name: playerName };
-    }
-
+    // Log the raw response so unexpected formats (per game) can be diagnosed
+    console.error(
+      `Aluu game-check failed for ${game_path} / ${userId}:`,
+      JSON.stringify(data),
+    );
     return {
       error: true,
-      message: data?.message || "Invalid Player ID or Server",
+      message: aluuFailureMessage(data),
     };
   } catch (error: any) {
     const status = error.response?.status;
