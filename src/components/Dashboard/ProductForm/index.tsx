@@ -56,6 +56,7 @@ interface Product {
   cost: CostItem[];
   stock: boolean;
   spinActive: boolean;
+  isFeatured: boolean;
   spinCostIds: string[];
   isTesting: boolean;
 }
@@ -95,6 +96,7 @@ const ProductForm = ({ product }: { product?: Product }) => {
     bannerType: product?.bannerType || "image",
     stock: product?.stock || false,
     spinActive: product?.spinActive || false,
+    isFeatured: product?.isFeatured || false,
     spinCostIds: product?.spinCostIds || [],
     isTesting: product?.isTesting || false,
   });
@@ -496,6 +498,7 @@ const ProductForm = ({ product }: { product?: Product }) => {
     data.append("isDeleted", JSON.stringify(formData.isDeleted));
     data.append("stock", formData.stock.toString());
     data.append("spinActive", formData.spinActive.toString());
+    data.append("isFeatured", formData.isFeatured.toString());
     data.append("spinCostIds", JSON.stringify(formData.spinCostIds));
     data.append("isTesting", JSON.stringify(formData.isTesting));
 
@@ -871,6 +874,18 @@ const ProductForm = ({ product }: { product?: Product }) => {
               />
             }
             label="In Stock"
+          />
+
+          {/* Featured (Boolean) */}
+          <FormControlLabel
+            control={
+              <Checkbox
+                name="isFeatured"
+                checked={formData.isFeatured}
+                onChange={handleCheckboxChange}
+              />
+            }
+            label="Show in Popular Products (homepage)"
           />
 
           {/* Testing Mode (Boolean) */}

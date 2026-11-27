@@ -23,6 +23,7 @@ export interface IProduct extends Document {
   link?: string;
   stock: boolean;
   spinActive: boolean;
+  isFeatured: boolean;
   spinCostIds: string[];
   cost: {
     id: string;
@@ -119,6 +120,10 @@ const productSchema = new Schema<IProduct>(
       default: true,
     },
     spinActive: {
+      type: Boolean,
+      default: false,
+    },
+    isFeatured: {
       type: Boolean,
       default: false,
     },

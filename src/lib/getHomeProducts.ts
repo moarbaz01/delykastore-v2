@@ -62,3 +62,40 @@ export const getHomeProducts = async (
   if (session?.user?.role === "admin") return queryProducts(type, true);
   return getPublicProducts(type);
 };
+
+// Products flagged "isFeatured" in the dashboard, across every product type,
+// newest first. Shown in the homepage "Popular Products" section.
+const queryFeaturedProducts = async (
+  includeTesting: boolean,
+): Promise<HomeProduct[]> => {
+  await dbConnect();
+
+  const filter: Record<string, unknown> = { isDeleted: false, isFeatured: true };
+  if (!includeTesting) filter.isTesting = { $ne: true };
+
+  const products = await Product.find(filter)
+    .select(CARD_FIELDS)
+    .sort({ updatedAt: -1 })
+    .lean();
+  return products.map((p: any) => ({
+    _id: p._id.toString(),
+    name: p.name,
+    image: p.image,
+    stock: p.stock,
+    type: p.type ?? "topup",
+    isLink: p.isLink,
+    link: p.link,
+  }));
+};
+
+const getPublicFeaturedProducts = unstable_cache(
+  () => queryFeaturedProducts(false),
+  ["home-featured-products"],
+  { revalidate: 60, tags: ["products"] },
+);
+
+export const getFeaturedProducts = async (): Promise<HomeProduct[]> => {
+  const session = await getServerSession(authOptions);
+  if (session?.user?.role === "admin") return queryFeaturedProducts(true);
+  return getPublicFeaturedProducts();
+};

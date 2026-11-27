@@ -47,6 +47,7 @@ const productSchema = z.object({
   link: z.string().optional(),
   stock: z.boolean().optional(),
   spinActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
   spinCostIds: z.array(z.string()).optional(),
   image: z.any(),
 });
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
         key === "isApi" ||
         key === "stock" ||
         key === "spinActive" ||
+        key === "isFeatured" ||
         key === "isLink" ||
         key === "isTesting" ||
         key === "requiresServerId" ||
@@ -320,6 +322,7 @@ export async function PUT(req: NextRequest) {
         key === "isApi" ||
         key === "stock" ||
         key === "spinActive" ||
+        key === "isFeatured" ||
         key === "isLink" ||
         key === "isTesting" ||
         key === "requiresServerId" ||
