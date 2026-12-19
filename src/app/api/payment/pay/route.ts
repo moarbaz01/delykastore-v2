@@ -141,16 +141,31 @@ export async function POST(req: Request) {
       );
     }
 
+    const isAluuOrder =
+      lockedOrder?.orderType === "API Order" &&
+      (lockedOrder?.product as any)?.apiName === "Aluu Api";
+
     // Handle API orders
     if (lockedOrder?.orderType === "API Order") {
       let orderResponse;
       const game = lockedOrder?.gameCredentials?.game;
       const apiName = (lockedOrder?.product as any)?.apiName;
 
-      // Handle Aluu API
+      // Handle Aluu API. "accepted" only means Aluu has the order; it is NOT
+      // delivered yet. The order stays pending until the Aluu webhook (or the
+      // /api/aluu/sync job) reports the final status.
       if (apiName === "Aluu Api") {
         const { processAluuOrder } = await import("@/utils/aluu");
-        orderResponse = await processAluuOrder(lockedOrder);
+        const aluu = await processAluuOrder(lockedOrder);
+        lockedOrder.providerAttempts = (lockedOrder.providerAttempts || 0) + 1;
+        if (aluu.result === "rejected") {
+          lockedOrder.failureReason = `Aluu rejected the order: ${aluu.error}. Customer was charged: refund needed.`;
+          orderResponse = { status: 400, error: aluu.error };
+        } else {
+          // "unknown" (timeout / 5xx): do NOT fail it, Aluu may have the order.
+          lockedOrder.providerStatus = aluu.result;
+          orderResponse = { status: 200 };
+        }
       }
       // If game is mobile legends
       else if (game === "mobilelegends") {
@@ -277,7 +292,11 @@ export async function POST(req: Request) {
         lockedOrder.isProcessing = false;
       }
     } else if (lockedOrder.orderType === "API Order") {
-      if ((lockedOrder.product as any)?.apiName === "Bangla Api") {
+      if (isAluuOrder) {
+        // Waiting for Aluu to deliver. isProcessing stays true so a repeated
+        // payment callback can never send the order to Aluu a second time.
+        lockedOrder.status = "pending";
+      } else if ((lockedOrder.product as any)?.apiName === "Bangla Api") {
         lockedOrder.status = "pending";
       } else {
         lockedOrder.status = "success";

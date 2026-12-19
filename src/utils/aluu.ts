@@ -61,23 +61,7 @@ export async function checkAluuAccount({
       throw new Error("ALUU_API_KEY is missing in environment variables.");
     }
 
-    const proxyHost = process.env.ALUU_PROXY_HOST;
-    const proxyPort = process.env.ALUU_PROXY_PORT;
-    const proxyUsername = process.env.ALUU_PROXY_USERNAME;
-    const proxyPassword = process.env.ALUU_PROXY_PASSWORD;
-
-    const proxyConfig =
-      proxyHost && proxyPort
-        ? {
-            host: proxyHost,
-            port: parseInt(proxyPort, 10),
-            auth:
-              proxyUsername && proxyPassword
-                ? { username: proxyUsername, password: proxyPassword }
-                : undefined,
-            protocol: "http",
-          }
-        : undefined;
+    const proxyConfig = aluuProxyConfig();
 
     let url = `https://aluu.in/api/check/game-check?code=${game_path}&characterId=${userId}`;
     if (zoneId) {
@@ -156,8 +140,57 @@ export function getAluuGameCode(game: string): string | null {
   return game;
 }
 
-export async function processAluuOrder(order: any) {
+function aluuProxyConfig() {
+  const proxyHost = process.env.ALUU_PROXY_HOST;
+  const proxyPort = process.env.ALUU_PROXY_PORT;
+  const proxyUsername = process.env.ALUU_PROXY_USERNAME;
+  const proxyPassword = process.env.ALUU_PROXY_PASSWORD;
+  return proxyHost && proxyPort
+    ? {
+        host: proxyHost,
+        port: parseInt(proxyPort, 10),
+        auth:
+          proxyUsername && proxyPassword
+            ? { username: proxyUsername, password: proxyPassword }
+            : undefined,
+        protocol: "http",
+      }
+    : undefined;
+}
+
+/** Maps Aluu's order status to our outcome. Anything unknown is still pending. */
+export function aluuOutcome(status: unknown): "successful" | "failed" | "pending" {
+  const value = String(status ?? "").trim().toLowerCase();
+  if (["successful", "success", "completed", "complete", "delivered"].includes(value)) return "successful";
+  if (["failed", "failure", "cancelled", "canceled", "refunded", "rejected", "error"].includes(value)) return "failed";
+  return "pending";
+}
+
+/**
+ * Result of sending an order to Aluu:
+ * - accepted: Aluu has the order (new, or a duplicate of one it already has). Delivery is not done yet.
+ * - rejected: Aluu definitely refused it (bad ID, no stock, no balance...). Safe to fail the order.
+ * - unknown:  timeout, network error, 429 or 5xx. Aluu MAY have the order, so never fail or resend
+ *             blindly; the sync job checks Aluu and resends with the same partner_orderid if needed.
+ */
+export type AluuSendResult =
+  | { result: "accepted"; data?: any }
+  | { result: "rejected"; error: string }
+  | { result: "unknown"; error: string };
+
+export async function processAluuOrder(order: any): Promise<AluuSendResult> {
   let payload: any = null;
+  const log = (status: "success" | "failed" | "pending", responsePayload: any, errorMessage?: string) =>
+    createOrderLog({
+      transactionId: order.transactionId,
+      orderId: order._id?.toString(),
+      provider: "Aluu API",
+      requestPayload: payload || { error: "Failed before payload creation" },
+      responsePayload,
+      status,
+      errorMessage,
+    });
+
   try {
     const apiKey = process.env.ALUU_API_KEY;
     if (!apiKey) {
@@ -168,24 +201,9 @@ export async function processAluuOrder(order: any) {
     if (!gameCode) {
       throw new Error(`Unsupported game for Aluu API: ${order.gameCredentials?.game}`);
     }
-
-    const proxyHost = process.env.ALUU_PROXY_HOST;
-    const proxyPort = process.env.ALUU_PROXY_PORT;
-    const proxyUsername = process.env.ALUU_PROXY_USERNAME;
-    const proxyPassword = process.env.ALUU_PROXY_PASSWORD;
-
-    const proxyConfig =
-      proxyHost && proxyPort
-        ? {
-            host: proxyHost,
-            port: parseInt(proxyPort, 10),
-            auth:
-              proxyUsername && proxyPassword
-                ? { username: proxyUsername, password: proxyPassword }
-                : undefined,
-            protocol: "http",
-          }
-        : undefined;
+    if (!order.transactionId) {
+      throw new Error("Order has no transactionId to use as partner_orderid.");
+    }
 
     // We use the base URL for the webhook callback
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://delykastore.com";
@@ -199,54 +217,110 @@ export async function processAluuOrder(order: any) {
       partner_webhook_url: `${baseUrl}/api/webhook/partner`,
       partner_orderid: order.transactionId,
     };
+  } catch (error: any) {
+    // Our own setup problem: nothing was sent, so the order can be failed safely.
+    await log("failed", { message: error.message }, error.message);
+    return { result: "rejected", error: error.message };
+  }
 
+  try {
     const response = await axios.post("https://aluu.in/api/v.1/create", payload, {
       headers: {
-        "x-api-key": apiKey,
+        "x-api-key": process.env.ALUU_API_KEY!,
         "Content-Type": "application/json",
       },
-      proxy: proxyConfig,
+      proxy: aluuProxyConfig(),
+      timeout: 30_000,
     });
 
     const data = response.data;
     if (data.success) {
-      await createOrderLog({
-        transactionId: order.transactionId,
-        orderId: order._id?.toString(),
-        provider: "Aluu API",
-        requestPayload: payload,
-        responsePayload: data,
-        status: "success",
-      });
-      return { status: 200, data: data.data };
-    } else {
-      await createOrderLog({
-        transactionId: order.transactionId,
-        orderId: order._id?.toString(),
-        provider: "Aluu API",
-        requestPayload: payload,
-        responsePayload: data,
-        status: "failed",
-        errorMessage: data.message || "Failed to create order on Aluu",
-      });
-      return { status: 400, error: data.message || "Failed to create order on Aluu" };
+      await log("success", data);
+      return { result: "accepted", data: data.data };
     }
+    const message = data.message || "Failed to create order on Aluu";
+    await log("failed", data, message);
+    return { result: "rejected", error: message };
   } catch (error: any) {
-    console.error("Aluu Order Creation Error:", error.response?.data || error.message);
-    
-    await createOrderLog({
-      transactionId: order.transactionId,
-      orderId: order._id?.toString(),
-      provider: "Aluu API",
-      requestPayload: payload || { error: "Failed before payload creation" },
-      responsePayload: error.response?.data || { message: error.message },
-      status: "failed",
-      errorMessage: error.response?.data?.message || error.message || "Failed to communicate with Aluu API",
-    });
+    const status: number | undefined = error.response?.status;
+    const data = error.response?.data;
+    const message = data?.message || error.message || "Failed to communicate with Aluu API";
+    console.error("Aluu Order Creation Error:", data || error.message);
 
-    return {
-      status: error.response?.status || 500,
-      error: error.response?.data?.message || "Failed to communicate with Aluu API",
-    };
+    // Aluu already has an order with this partner_orderid: it was placed before.
+    if (status === 409) {
+      await log("success", data, "Duplicate partner_orderid: order already exists at Aluu");
+      return { result: "accepted", data: data?.data };
+    }
+
+    // No reply, rate limit or server error: Aluu may or may not have the order.
+    if (!status || status === 429 || status >= 500) {
+      await log("pending", data || { message: error.message }, `Unknown outcome: ${message}`);
+      return { result: "unknown", error: message };
+    }
+
+    await log("failed", data || { message: error.message }, message);
+    return { result: "rejected", error: message };
   }
+}
+
+/** Looks up an order at Aluu by partner_orderid. found=false only on a definite 404. */
+export async function fetchAluuOrder(
+  partnerOrderId: string,
+): Promise<{ found: true; status: string; data: any } | { found: false } | { error: string }> {
+  try {
+    const response = await axios.get(
+      `https://aluu.in/api/v.1/${encodeURIComponent(partnerOrderId)}`,
+      {
+        headers: { "x-api-key": process.env.ALUU_API_KEY! },
+        proxy: aluuProxyConfig(),
+        timeout: 20_000,
+      },
+    );
+    const data = response.data?.data;
+    if (!data) return { error: "Empty response from Aluu" };
+    return { found: true, status: String(data.status ?? ""), data };
+  } catch (error: any) {
+    if (error.response?.status === 404) return { found: false };
+    return { error: error.response?.data?.message || error.message || "Aluu lookup failed" };
+  }
+}
+
+/**
+ * Applies a final Aluu status to an order that is still waiting on Aluu.
+ * Orders an admin already completed or cancelled are never changed.
+ * Returns the new order status, or null if nothing changed.
+ */
+export async function applyAluuStatus(
+  order: any,
+  aluuStatus: string,
+  source: string,
+  raw?: any,
+): Promise<"success" | "failed" | null> {
+  const outcome = aluuOutcome(aluuStatus);
+  if (order.status !== "pending") return null;
+
+  order.providerStatus = aluuStatus || order.providerStatus;
+  order.providerSyncedAt = new Date();
+  if (outcome === "pending") {
+    await order.save();
+    return null;
+  }
+
+  order.status = outcome === "successful" ? "success" : "failed";
+  order.isProcessing = false;
+  if (outcome === "failed") {
+    order.failureReason = `Failed at Aluu (${aluuStatus}). Customer was charged: refund needed.`;
+  }
+  await order.save();
+
+  await createOrderLog({
+    transactionId: order.transactionId,
+    orderId: order._id?.toString(),
+    provider: source,
+    requestPayload: { partner_orderid: order.transactionId },
+    responsePayload: raw ?? { status: aluuStatus },
+    status: order.status === "success" ? "success" : "failed",
+  });
+  return order.status;
 }

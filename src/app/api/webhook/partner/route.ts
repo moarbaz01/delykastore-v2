@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Order } from "@/models/order.model";
 import { dbConnect } from "@/lib/database";
 import crypto from "crypto";
-import { createOrderLog } from "@/utils/orderLogs";
+import { applyAluuStatus } from "@/utils/aluu";
 
 export async function POST(req: Request) {
   try {
@@ -16,7 +16,8 @@ export async function POST(req: Request) {
     }
 
     const now = Math.floor(Date.now() / 1000);
-    if (Math.abs(now - Number(timestamp)) > 300) {
+    const ts = Number(timestamp);
+    if (!Number.isFinite(ts) || Math.abs(now - ts) > 300) {
       return NextResponse.json({ success: false, message: "Stale webhook timestamp" }, { status: 400 });
     }
 
@@ -25,10 +26,13 @@ export async function POST(req: Request) {
       .update(`${timestamp}.${rawBody}`)
       .digest("hex");
 
-    const ok = crypto.timingSafeEqual(
-      Buffer.from(expected, "utf8"),
-      Buffer.from(String(signature || ""), "utf8")
-    );
+    // timingSafeEqual throws when lengths differ, so check the length first;
+    // otherwise a malformed signature becomes a 500 instead of a 401.
+    const expectedBuf = Buffer.from(expected, "utf8");
+    const givenBuf = Buffer.from(String(signature || ""), "utf8");
+    const ok =
+      expectedBuf.length === givenBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, givenBuf);
 
     if (!ok) {
       return NextResponse.json({ success: false, message: "Invalid signature" }, { status: 401 });
@@ -49,29 +53,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: "Order not found" }, { status: 404 });
     }
 
-    // Update order based on status from API
-    let mappedStatus = order.status;
-    if (status === "successful") {
-      mappedStatus = "success";
-    } else if (status === "failed") {
-      mappedStatus = "failed";
-      order.failureReason = "Failed at provider";
-    }
-
-    if (mappedStatus !== order.status) {
-      order.status = mappedStatus;
-      await order.save();
-
-      // Log the update
-      await createOrderLog({
-        transactionId: partner_orderid,
-        orderId: order._id?.toString(),
-        provider: "Partner API",
-        requestPayload: { partner_orderid },
-        responsePayload: body,
-        status: mappedStatus === "success" ? "success" : "failed",
-      });
-    }
+    // Only orders still waiting on Aluu change; an order an admin already
+    // completed or cancelled is left alone.
+    await applyAluuStatus(order, String(status ?? ""), "Aluu webhook", body);
 
     return NextResponse.json({ success: true });
   } catch (error) {

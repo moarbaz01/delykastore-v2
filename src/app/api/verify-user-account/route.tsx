@@ -19,7 +19,12 @@ export async function POST(req: Request) {
     }
 
     // 1. Rate Limiting: 10 requests per minute per IP
-    const ip = req.headers.get("x-forwarded-for") || "unknown";
+    // x-real-ip is set by the host (Vercel / nginx). In x-forwarded-for the
+    // client can prepend fake entries; the last one was added by our own proxy.
+    const ip =
+      req.headers.get("x-real-ip")?.trim() ||
+      req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ||
+      "unknown";
     if (!checkRateLimit(ip, 10, 60)) {
       return NextResponse.json(
         { error: "Too many requests. Please wait a moment." },

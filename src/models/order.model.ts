@@ -28,6 +28,10 @@ export interface IOrder extends Document {
   };
   expiresAt?: Date;
   isProcessing?: boolean;
+  // Aluu delivery state: "accepted" | "unknown" | "needs_admin" | Aluu's own status
+  providerStatus?: string | null;
+  providerAttempts?: number;
+  providerSyncedAt?: Date;
   telegramMessageId?: number;
   telegramChatId?: string;
   createdAt: Date;
@@ -118,6 +122,17 @@ const orderSchema = new Schema<IOrder>(
     isProcessing: {
       type: Boolean,
       default: false,
+    },
+    providerStatus: {
+      type: String,
+      default: null,
+    },
+    providerAttempts: {
+      type: Number,
+      default: 0,
+    },
+    providerSyncedAt: {
+      type: Date,
     },
     telegramMessageId: {
       type: Number,
