@@ -29,12 +29,12 @@ export const useCoupon = (
         setCouponError("");
 
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/coupon/validate`,
+          "/api/coupon/validate",
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              coupon: couponCode.trim(),
+              coupon: couponCode.trim().toUpperCase(),
               costId: amountSelected.id,
               price: amountSelected.price,
               productId: _id,
@@ -42,14 +42,14 @@ export const useCoupon = (
           }
         );
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(data.message || "Failed to apply coupon");
         }
 
         setAppliedCoupon({
-          code: couponCode,
+          code: data.couponDetails?.code || couponCode.trim().toUpperCase(),
           discount: data.discount,
           finalPrice: data.finalPrice,
           couponDetails: data.couponDetails,

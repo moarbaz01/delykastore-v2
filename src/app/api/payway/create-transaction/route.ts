@@ -1,5 +1,5 @@
 import { dbConnect } from "@/lib/database";
-import { Coupon } from "@/models/coupon.model";
+import { checkCoupon } from "@/lib/coupon";
 import { Order } from "@/models/order.model";
 import { Product } from "@/models/product.model";
 import { Account } from "@/models/account.model";
@@ -64,37 +64,29 @@ export async function POST(req: Request) {
     }
 
     // Is valid coupon
+    // Re-validate the coupon on the server with the same rules as the preview
+    // (product, package, expiry, usage limit, min amount, max discount).
+    const basePrice = parseFloat(isValidCost.price);
+    let afterDiscountAmount = basePrice;
     let couponDetails = null;
-    if (couponCode) {
-      const coupon = await Coupon.findOne({ coupon: couponCode });
-      if (!coupon) {
-        return NextResponse.json(
-          { message: "Invalid Coupon Code" },
-          { status: 400 },
-        );
+    let appliedCouponCode: string | undefined = undefined;
+    if (isCouponApplied && couponCode) {
+      const check = await checkCoupon({ code: couponCode, productId, costId, price: basePrice });
+      if (!check.ok) {
+        return NextResponse.json({ message: check.message }, { status: check.status });
       }
       couponDetails = {
-        code: coupon.coupon,
-        type: coupon.type,
-        discountValue: coupon.discount,
+        code: check.details.code,
+        type: check.details.type,
+        discountValue: check.details.discountValue,
       };
+      appliedCouponCode = check.details.code;
+      afterDiscountAmount = check.finalPrice;
     }
 
     const req_time = Math.floor(Date.now() / 1000).toString();
     const tran_id = "TXN" + req_time; // Unique transaction ID
 
-    const basePrice = parseFloat(isValidCost.price);
-    let afterDiscountAmount = basePrice;
-
-    if (isCouponApplied && couponDetails) {
-      if (couponDetails.type === "percentage") {
-        const discountAmount = (basePrice * couponDetails.discountValue) / 100;
-        afterDiscountAmount = basePrice - discountAmount;
-      } else if (couponDetails.type === "flat") {
-        const discountAmount = couponDetails.discountValue;
-        afterDiscountAmount = basePrice - discountAmount;
-      }
-    }
 
     const order = new Order({
       orderDetails,
@@ -107,8 +99,8 @@ export async function POST(req: Request) {
       costId,
       method: "abapay",
       status: "pending",
-      couponCode,
-      isCouponApplied,
+      couponCode: appliedCouponCode,
+      isCouponApplied: !!couponDetails,
       couponDetails,
       user: resolvedUser,
     });
