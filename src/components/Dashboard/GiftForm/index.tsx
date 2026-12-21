@@ -129,7 +129,8 @@ const GiftForm: React.FC<GiftFormProps> = ({ mode, giftId }) => {
 
 
     // Handle wagering levels array changes
-    const handleWageringLevelChange = (index: number, field: string, value: number) => {
+    // value is kept as the raw input text while editing (so the field can be cleared); converted to a number on submit
+    const handleWageringLevelChange = (index: number, field: string, value: string) => {
         const newWageringLevels = [...formData.wageringLevels];
         newWageringLevels[index] = { ...newWageringLevels[index], [field]: value };
         setFormData((prev) => ({ ...prev, wageringLevels: newWageringLevels }));
@@ -214,8 +215,8 @@ const GiftForm: React.FC<GiftFormProps> = ({ mode, giftId }) => {
             productId: selectedProductForSubmit._id,
             bannerText: formData.bannerText || undefined,
             wageringLevels: formData.wageringLevels.map(level => ({
-                level: level.level,
-                wagering: level.wagering,
+                level: Number(level.level) || 0,
+                wagering: Number(level.wagering) || 0,
                 costIds: selectedCosts[level.level] || []
             })),
             startDate: formData.startDate || undefined,
@@ -326,7 +327,7 @@ const GiftForm: React.FC<GiftFormProps> = ({ mode, giftId }) => {
                                         label="Level"
                                         type="number"
                                         value={level.level}
-                                        onChange={(e) => handleWageringLevelChange(index, 'level', Number(e.target.value))}
+                                        onChange={(e) => handleWageringLevelChange(index, 'level', e.target.value)}
                                         size="small"
                                         className="w-24"
                                     />
@@ -334,7 +335,7 @@ const GiftForm: React.FC<GiftFormProps> = ({ mode, giftId }) => {
                                         label="Wagering Requirement"
                                         type="number"
                                         value={level.wagering}
-                                        onChange={(e) => handleWageringLevelChange(index, 'wagering', Number(e.target.value))}
+                                        onChange={(e) => handleWageringLevelChange(index, 'wagering', e.target.value)}
                                         size="small"
                                         className="flex-1"
                                     />

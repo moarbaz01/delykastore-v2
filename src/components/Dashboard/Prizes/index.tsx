@@ -111,7 +111,14 @@ const Prizes = ({ allPrizes, id }: { allPrizes: Prize[]; id: string }) => {
         : "/api/prizes";
       const method = editingPrize ? "put" : "post";
 
-      const response = await axios[method](url, formData);
+      // number fields hold raw text while editing (so they can be cleared); convert here
+      const payload = {
+        ...formData,
+        winRate: Number(formData.winRate) || 0,
+        weight: Number(formData.weight) || 0,
+        limit: Number(formData.limit) || 0,
+      };
+      const response = await axios[method](url, payload);
 
       if (response.status === 200 || response.status === 201) {
         toast.success(
@@ -326,7 +333,7 @@ const Prizes = ({ allPrizes, id }: { allPrizes: Prize[]; id: string }) => {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    winRate: parseInt(e.target.value),
+                    winRate: e.target.value as any,
                   })
                 }
                 required
@@ -341,7 +348,7 @@ const Prizes = ({ allPrizes, id }: { allPrizes: Prize[]; id: string }) => {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    weight: parseInt(e.target.value),
+                    weight: e.target.value as any,
                   })
                 }
                 required
@@ -356,7 +363,7 @@ const Prizes = ({ allPrizes, id }: { allPrizes: Prize[]; id: string }) => {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    limit: parseInt(e.target.value),
+                    limit: e.target.value as any,
                   })
                 }
                 required
