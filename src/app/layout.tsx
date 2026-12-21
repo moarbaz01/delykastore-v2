@@ -4,6 +4,7 @@ import { Battambang, Outfit } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import BottomNav from "@/components/ui/BottomNav";
 import { Toaster } from "react-hot-toast";
 import Provider from "@/components/Provider";
 import LogoButton from "@/components/ui/LogoButton";
@@ -89,6 +90,7 @@ export default async function RootLayout({
                   {children}
                 </main>
                 <Footer />
+                <BottomNav />
                 <LogoButton />
               </Provider>
               <PaywayScript />
