@@ -175,9 +175,9 @@ const Customers = ({ allCustomers }: { allCustomers: Customer[] }) => {
           size="small"
           value={emailFilter}
           onChange={handleEmailFilterChange}
-          className="w-64"
+          className="w-full sm:w-64"
         />
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Role</InputLabel>
           <Select
             value={roleFilter}
@@ -190,7 +190,7 @@ const Customers = ({ allCustomers }: { allCustomers: Customer[] }) => {
             <MenuItem value="admin">Admin</MenuItem>
           </Select>
         </FormControl>
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Status</InputLabel>
           <Select
             value={blockedFilter}

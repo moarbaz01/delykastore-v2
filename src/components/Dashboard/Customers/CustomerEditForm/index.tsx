@@ -194,7 +194,7 @@ const CustomerEditForm: React.FC<CustomerEditFormProps> = ({ customer }) => {
           />
 
           {/* Submit Button */}
-          <div className="mt-4">
+          <div className="mt-4 admin-sticky-actions">
             <Button
               onClick={handleSubmit}
               color="primary"

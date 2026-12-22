@@ -107,9 +107,9 @@ const OrderLogs: React.FC<OrderLogsProps> = ({ logs, total, isLoading }) => {
             if (e.key === "Enter") updateFilters("search", search);
           }}
           onBlur={() => updateFilters("search", search)}
-          sx={{ width: "300px" }}
+          sx={{ width: { xs: "100%", sm: "300px" } }}
         />
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Status</InputLabel>
           <Select
             value={statusFilter}

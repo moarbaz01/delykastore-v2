@@ -480,7 +480,7 @@ const GiftForm: React.FC<GiftFormProps> = ({ mode, giftId }) => {
                     </div>
 
                     {/* Submit Button */}
-                    <div className="mt-8 flex justify-end gap-3">
+                    <div className="mt-8 flex justify-end gap-3 admin-sticky-actions">
                         <Button
                             variant="outlined"
                             onClick={() => router.push("/dashboard/gifts")}

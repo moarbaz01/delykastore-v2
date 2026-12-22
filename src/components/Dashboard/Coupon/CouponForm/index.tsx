@@ -485,8 +485,8 @@ export const CouponForm: React.FC<CouponFormProps> = ({
                 </FormControl>
               </Grid>
             )}
-            <Grid item xs={12}>
-              <Box display="flex" justifyContent="flex-end" gap={2}>
+            <Grid item xs={12} className="admin-sticky-actions">
+              <Box display="flex" justifyContent="flex-end" gap={2} sx={{ width: "100%", "& > .MuiButton-root": { flex: { xs: 1, md: "none" } } }}>
                 <Button
                   variant="outlined"
                   onClick={() => router.push("/dashboard/coupons")}

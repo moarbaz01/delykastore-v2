@@ -84,29 +84,38 @@ const Navbar = () => {
   }
   return (
     <>
-      <div className="w-full py-4 md:px-6 px-4 fixed top-0 left-0 z-[999] md:hidden bg-secondary border-b border-darkBlue">
-        <div className="flex justify-between items-center">
-          <Link href="/dashboard" className="text-white font-black text-xl tracking-tight uppercase">
-            DELYKASTORE
+      <div className="w-full h-14 px-3 fixed top-0 left-0 z-[999] md:hidden bg-secondary/95 backdrop-blur border-b border-darkBlue">
+        <div className="h-full flex justify-between items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            aria-label="Open admin menu"
+            className="w-10 h-10 -ml-1 flex items-center justify-center rounded-lg text-primary active:bg-darkBlue"
+          >
+            <HiMenuAlt1 className="text-[26px]" />
+          </button>
+          <Link href="/dashboard" className="flex items-center gap-2 min-w-0">
+            <img src="/favicon-32x32.png" alt="" width={24} height={24} className="w-6 h-6 object-contain" />
+            <span className="text-white font-black text-base tracking-tight uppercase truncate">DELYKASTORE</span>
           </Link>
-          <div onClick={() => setIsOpen(true)}>
-            <HiMenuAlt1 className="text-3xl text-primary" />
-          </div>
+          <Link href="/" className="text-[11px] font-semibold text-gray-300 border border-darkBlue rounded-md px-2 py-1 shrink-0">
+            View store
+          </Link>
         </div>
       </div>
 
       {isOpen && (
         <Drawer anchor="left" open={isOpen} onClose={() => setIsOpen(false)}>
-          <div className="w-[280px] h-full bg-secondary flex flex-col border-r border-darkBlue">
+          <div className="w-[85vw] max-w-[300px] h-full bg-secondary flex flex-col border-r border-darkBlue">
             <div className="flex justify-between items-center px-4 py-6 border-b border-darkBlue">
               <Link href="/dashboard" className="flex items-center gap-3">
                 <h1 className="text-white font-black text-lg tracking-tight uppercase">
                   DELYKASTORE
                 </h1>
               </Link>
-              <div onClick={() => setIsOpen(false)}>
+              <button type="button" onClick={() => setIsOpen(false)} aria-label="Close menu" className="w-10 h-10 flex items-center justify-center rounded-lg text-gray-300 active:bg-darkBlue">
                 <RxCross2 className="text-2xl" />
-              </div>
+              </button>
             </div>
             <nav className="mt-2 px-4 pb-6 overflow-y-auto custom-scrollbar">
               {menuGroups.map((group) => (
@@ -122,7 +131,7 @@ const Navbar = () => {
                           <Link
                             href={href}
                             onClick={() => setIsOpen(false)}
-                            className={`flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-sm font-semibold tracking-wide ${
+                            className={`flex items-center px-4 py-3 rounded-lg transition-all duration-200 text-sm font-semibold tracking-wide ${
                               isActive
                                 ? "bg-darkBlue text-white shadow-sm"
                                 : "text-gray-300 hover:bg-darkBlue hover:text-white"

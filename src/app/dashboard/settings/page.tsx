@@ -169,7 +169,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Box display="flex" justifyContent="flex-end" mt={4}>
+        <Box display="flex" justifyContent="flex-end" mt={4} className="admin-sticky-actions">
           <Button
             type="submit"
             variant="contained"

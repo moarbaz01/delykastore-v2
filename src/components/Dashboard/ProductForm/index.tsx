@@ -1209,7 +1209,7 @@ const ProductForm = ({ product }: { product?: Product }) => {
 
           {/* Cost Items */}
           {!formData.isLink && formData.cost.map((costItem, index) => (
-            <div key={index} className="mb-4 md:flex items-center gap-4">
+            <div key={index} className="mb-4 grid grid-cols-2 gap-x-2 items-end rounded-lg border border-gray-700/70 p-2 md:border-0 md:p-0 md:flex md:items-center md:gap-4">
               {/* ID Input */}
               <TextField
                 fullWidth
@@ -1343,7 +1343,7 @@ const ProductForm = ({ product }: { product?: Product }) => {
                 onClick={() => handleRemoveCost(index)}
                 color="secondary"
                 variant="contained"
-                className="mt-2"
+                className="mt-2 col-span-2 md:col-span-1"
               >
                 <Delete />
               </Button>
@@ -1377,7 +1377,7 @@ const ProductForm = ({ product }: { product?: Product }) => {
           )}
 
           {/* Submit Button */}
-          <div className="fixed bottom-0 md:left-64 left-0 right-0 p-4 bg-gray-900/95 backdrop-blur-md border-t border-gray-700 z-[100] flex justify-end px-6 shadow-[0_-4px_20px_rgba(0,0,0,0.3)]">
+          <div className="fixed bottom-0 md:left-64 left-0 right-0 p-3 md:p-4 pb-[max(12px,env(safe-area-inset-bottom))] bg-gray-900/95 backdrop-blur-md border-t border-gray-700 z-[100] flex justify-end px-3 md:px-6 shadow-[0_-4px_20px_rgba(0,0,0,0.3)] [&>button]:w-full md:[&>button]:w-auto">
             <Button
               disabled={loading}
               onClick={handleSubmit}

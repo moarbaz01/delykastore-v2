@@ -196,7 +196,7 @@ const GiftTransactions: React.FC<GiftTransactionsProps> = ({
 
             {/* Filters */}
             <div className="mb-6 flex flex-wrap gap-4">
-                <FormControl size="small" className="w-64">
+                <FormControl size="small" className="w-full sm:w-64">
                     <InputLabel shrink>Filter by Month</InputLabel>
                     <Select
                         value={monthFilter}
@@ -222,7 +222,7 @@ const GiftTransactions: React.FC<GiftTransactionsProps> = ({
                     variant="outlined"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    sx={{ width: "300px" }}
+                    sx={{ width: { xs: "100%", sm: "300px" } }}
                 />
 
                 <TextField
@@ -232,10 +232,10 @@ const GiftTransactions: React.FC<GiftTransactionsProps> = ({
                     variant="outlined"
                     value={userIdFilter}
                     onChange={(e) => setUserIdFilter(e.target.value)}
-                    sx={{ width: "300px" }}
+                    sx={{ width: { xs: "100%", sm: "300px" } }}
                 />
 
-                <FormControl size="small" className="w-64">
+                <FormControl size="small" className="w-full sm:w-64">
                     <InputLabel shrink>Filter by Status</InputLabel>
                     <Select
                         value={statusFilter}
@@ -258,7 +258,7 @@ const GiftTransactions: React.FC<GiftTransactionsProps> = ({
                     type="date"
                     value={dateFilter}
                     onChange={(e) => setDateFilter(e.target.value)}
-                    className="w-64"
+                    className="w-full sm:w-64"
                     InputLabelProps={{ shrink: true }}
                 />
             </div>

@@ -37,6 +37,30 @@ const theme = createTheme({
           borderRadius: "12px",
           border: `1px solid ${colors.darkBlue}`,
           backgroundImage: "none",
+          "@media (max-width: 599px)": {
+            margin: 0,
+            width: "100%",
+            maxWidth: "100% !important",
+            maxHeight: "90dvh",
+            borderRadius: "18px 18px 0 0",
+            borderBottom: "none",
+            paddingTop: "14px",
+            animation: "admin-sheet-up 0.22s ease-out",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              top: "6px",
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: "40px",
+              height: "4px",
+              borderRadius: "4px",
+              backgroundColor: "rgba(255,255,255,0.25)",
+            },
+          },
+        },
+        container: {
+          "@media (max-width: 599px)": { alignItems: "flex-end" },
         },
       },
     },
@@ -53,6 +77,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           padding: "24px",
+          "@media (max-width: 599px)": { padding: "16px" },
         },
       },
     },
@@ -61,6 +86,14 @@ const theme = createTheme({
         root: {
           borderTop: `1px solid ${colors.darkBlue}`,
           padding: "16px 24px",
+          "@media (max-width: 599px)": {
+            position: "sticky",
+            bottom: 0,
+            zIndex: 1,
+            backgroundColor: colors.secondary,
+            padding: "12px 16px max(12px, env(safe-area-inset-bottom))",
+            "& > .MuiButton-root": { flex: 1, minHeight: 44 },
+          },
         },
       },
     },

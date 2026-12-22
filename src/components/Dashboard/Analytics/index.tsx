@@ -130,7 +130,7 @@ const Analytics = () => {
       </div>
 
       {/* Overview Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
         <MetricCard
           icon={<FaShoppingCart size={24} />}
           title="Orders"
@@ -159,7 +159,7 @@ const Analytics = () => {
       </div>
 
       {/* Income Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+      <div className="grid grid-cols-2 gap-3 md:gap-6 mt-3 md:mt-6">
         <MetricCard
           icon={<FaChartLine size={24} />}
           title="Today's Income"
@@ -232,7 +232,7 @@ const Analytics = () => {
       </div>
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6 mt-3 md:mt-6">
         <Card className="p-4 rounded-lg">
           <CardContent>
             <Typography
@@ -360,14 +360,14 @@ const MetricCard = ({
   color: string;
   isCurrency?: boolean;
 }) => (
-  <Card className="p-4 rounded-lg">
-    <CardContent className="flex items-center space-x-4">
-      <div className={`${color} p-3 rounded-full text-white`}>{icon}</div>
-      <div>
-        <Typography variant="subtitle1" className="text-gray-400">
+  <Card className="p-0 md:p-4 rounded-lg">
+    <CardContent className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-4 !p-3 md:!p-4">
+      <div className={`${color} p-2 md:p-3 rounded-full text-white [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-6 md:[&>svg]:h-6`}>{icon}</div>
+      <div className="min-w-0">
+        <Typography variant="subtitle1" className="text-gray-400 !text-xs md:!text-base">
           {title}
         </Typography>
-        <Typography variant="h4" className="text-gray-100">
+        <Typography variant="h4" className="text-gray-100 !text-xl md:!text-[2.125rem] truncate">
           {value !== null ? (
             isCurrency ? (
               `$${value.toFixed(2)}`

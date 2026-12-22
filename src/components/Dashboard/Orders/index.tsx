@@ -199,7 +199,7 @@ const Orders: React.FC<OrdersProps> = ({
 
       {/* Filters */}
       <div className="mb-6 flex flex-wrap gap-4">
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Month</InputLabel>
           <Select
             value={monthFilter}
@@ -225,7 +225,7 @@ const Orders: React.FC<OrdersProps> = ({
           variant="outlined"
           value={transactionSearch}
           onChange={(e) => setTransactionSearch(e.target.value)}
-          sx={{ width: "300px" }}
+          sx={{ width: { xs: "100%", sm: "300px" } }}
         />
 
         <TextField
@@ -235,7 +235,7 @@ const Orders: React.FC<OrdersProps> = ({
           variant="outlined"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          sx={{ width: "300px" }}
+          sx={{ width: { xs: "100%", sm: "300px" } }}
         />
 
         {/* <TextField
@@ -245,10 +245,10 @@ const Orders: React.FC<OrdersProps> = ({
           variant="outlined"
           value={userEmailFilter}
           onChange={(e) => setUserEmailFilter(e.target.value)}
-          sx={{ width: "300px" }}
+          sx={{ width: { xs: "100%", sm: "300px" } }}
         /> */}
 
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Status</InputLabel>
           <Select
             value={statusFilter}
@@ -265,7 +265,7 @@ const Orders: React.FC<OrdersProps> = ({
           </Select>
         </FormControl>
 
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Game</InputLabel>
           <Select
             value={gameFilter}
@@ -292,7 +292,7 @@ const Orders: React.FC<OrdersProps> = ({
           </Select>
         </FormControl>
 
-        <FormControl size="small" className="w-64">
+        <FormControl size="small" className="w-full sm:w-64">
           <InputLabel shrink>Filter by Order Type</InputLabel>
           <Select
             value={orderTypeFilter}
@@ -314,7 +314,7 @@ const Orders: React.FC<OrdersProps> = ({
           type="date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="w-64"
+          className="w-full sm:w-64"
           InputLabelProps={{ shrink: true }}
         />
       </div>
