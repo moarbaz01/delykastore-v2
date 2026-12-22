@@ -53,6 +53,9 @@ const Analytics = () => {
     revenue: null,
     todaysIncome: null,
     monthlyIncome: null,
+    lastMonthSamePeriodIncome: null,
+    monthLabel: "",
+    lastMonthLabel: "",
     weeklySales: [],
     monthlySales: [],
     topProducts: [],
@@ -166,13 +169,19 @@ const Analytics = () => {
           value={analyticsData.todaysIncome}
           color="bg-purple-500"
           isCurrency
+          subtitle="Today · Cambodia time"
         />
         <MetricCard
           icon={<FaChartBar size={24} />}
-          title="Monthly Income"
+          title={analyticsData.monthLabel ? `This Month (${analyticsData.monthLabel})` : "This Month"}
           value={analyticsData.monthlyIncome}
           color="bg-pink-500"
           isCurrency
+          subtitle={monthChangeLabel(
+            analyticsData.monthlyIncome,
+            analyticsData.lastMonthSamePeriodIncome,
+            analyticsData.lastMonthLabel,
+          )}
         />
       </div>
 
@@ -347,40 +356,65 @@ const Analytics = () => {
 };
 
 // Reusable metric card component
+/** "+12% vs Nov (same days)" — compares this month so far with the same days last month. */
+const monthChangeLabel = (thisMonth: number | null, lastMonth: number | null, lastLabel?: string) => {
+  if (thisMonth === null || lastMonth === null) return undefined;
+  const vs = `vs ${lastLabel || "last month"} (same days)`;
+  if (!lastMonth) return thisMonth ? `New sales ${vs}` : `No sales yet`;
+  const pct = ((thisMonth - lastMonth) / lastMonth) * 100;
+  return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(0)}% ${vs}`;
+};
+
 const MetricCard = ({
   icon,
   title,
   value,
   color,
   isCurrency = false,
+  subtitle,
 }: {
   icon: React.ReactNode;
   title: string;
   value: number | null;
   color: string;
   isCurrency?: boolean;
-}) => (
-  <Card className="p-0 md:p-4 rounded-lg">
-    <CardContent className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-4 !p-3 md:!p-4">
-      <div className={`${color} p-2 md:p-3 rounded-full text-white [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-6 md:[&>svg]:h-6`}>{icon}</div>
-      <div className="min-w-0">
-        <Typography variant="subtitle1" className="text-gray-400 !text-xs md:!text-base">
-          {title}
-        </Typography>
-        <Typography variant="h4" className="text-gray-100 !text-xl md:!text-[2.125rem] truncate">
-          {value !== null ? (
-            isCurrency ? (
-              `$${value.toFixed(2)}`
-            ) : (
-              value
-            )
+  subtitle?: string;
+}) => {
+  const formatted =
+    value === null
+      ? null
+      : isCurrency
+        ? value.toLocaleString("en-US", { style: "currency", currency: "USD" })
+        : value.toLocaleString("en-US");
+  return (
+    <Card className="rounded-xl h-full">
+      <CardContent className="!p-3 md:!p-5 h-full flex items-center gap-3 md:gap-4">
+        <div
+          className={`${color} shrink-0 w-9 h-9 md:w-12 md:h-12 rounded-lg flex items-center justify-center text-white shadow-sm [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-6 md:[&>svg]:h-6`}
+        >
+          {icon}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] md:text-sm font-medium text-gray-400 leading-tight truncate">{title}</p>
+          {formatted === null ? (
+            <CircularProgress size={18} className="mt-1" />
           ) : (
-            <CircularProgress size={24} />
+            <p
+              title={formatted}
+              className="mt-0.5 text-base md:text-3xl font-bold text-gray-100 leading-tight tabular-nums truncate"
+            >
+              {formatted}
+            </p>
           )}
-        </Typography>
-      </div>
-    </CardContent>
-  </Card>
-);
+          {subtitle && (
+            <p className="mt-0.5 text-[10px] md:text-xs text-gray-500 leading-tight truncate" title={subtitle}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 export default Analytics;

@@ -292,14 +292,17 @@ input:-webkit-autofill:focus {
   to   { transform: translateY(0); }
 }
 @media (max-width: 767px) {
-  /* Primary form actions stay reachable at the bottom of the screen */
+  /* Primary form actions are pinned to the bottom of the screen
+     (fixed, not sticky, so the bar never rides up at the end of a form) */
   .admin-shell .admin-sticky-actions {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
-    z-index: 30;
-    margin-left: -16px;
-    margin-right: -16px;
-    margin-bottom: -8px;
+    z-index: 100;
+    margin: 0 !important;
+    max-width: none !important;
+    flex-basis: auto !important;
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     display: flex;
     gap: 8px;
@@ -310,7 +313,7 @@ input:-webkit-autofill:focus {
   }
   .admin-shell .admin-sticky-actions > .MuiButton-root { flex: 1; min-height: 44px; }
   /* room so the last fields are not hidden behind the bar */
-  .admin-shell form:has(.admin-sticky-actions) { padding-bottom: 8px; }
+  .admin-shell main:has(.admin-sticky-actions) { padding-bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .MuiDialog-paper { animation: none !important; }

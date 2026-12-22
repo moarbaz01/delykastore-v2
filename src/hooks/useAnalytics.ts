@@ -8,6 +8,9 @@ export interface AnalyticsData {
   revenue: number | null;
   todaysIncome: number | null;
   monthlyIncome: number | null;
+  lastMonthSamePeriodIncome?: number | null;
+  monthLabel?: string;
+  lastMonthLabel?: string;
   weeklySales: Array<{ _id: string; total: number; count: number }>;
   monthlySales: Array<{ _id: string; total: number; count: number }>;
   orderStatusCounts: Array<{ _id: string; count: number }> | null;

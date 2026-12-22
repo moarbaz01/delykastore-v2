@@ -93,6 +93,19 @@ const Footer = () => {
           
         </div>
       </div>
+      <div className="border-t border-pink-500/10">
+        <p className="max-w-screen-xl mx-auto px-4 py-2.5 text-center text-[11px] md:text-xs text-gray-500">
+          Develop and Maintenance By{" "}
+          <a
+            href="https://t.me/Jacksp168"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-primary hover:underline"
+          >
+            @Jacksp168
+          </a>
+        </p>
+      </div>
     </footer>
   );
 };

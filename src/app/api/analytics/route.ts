@@ -21,35 +21,43 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const range = searchParams.get("range") || "all_time";
 
+    // All calendar boundaries use the store's time zone (Asia/Phnom_Penh,
+    // UTC+7, no DST), not the server clock (UTC on Vercel).
+    const TZ_OFFSET_MS = 7 * 60 * 60 * 1000;
     const now = new Date();
+    const local = new Date(now.getTime() + TZ_OFFSET_MS); // read with getUTC*
+    const at = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d) - TZ_OFFSET_MS);
+    const ly = local.getUTCFullYear();
+    const lm = local.getUTCMonth();
+    const ld = local.getUTCDate();
+
+    const todayStart = at(ly, lm, ld);
+    const yesterdayStart = at(ly, lm, ld - 1);
+    const weekStart = at(ly, lm, ld - local.getUTCDay()); // Sunday start
+    const monthStart = at(ly, lm, 1);
+    const nextMonthStart = at(ly, lm + 1, 1);
+    const lastMonthStart = at(ly, lm - 1, 1);
+
     let startDate: Date | null = null;
     let endDate: Date | null = new Date(now);
 
     switch (range) {
       case "today":
-        startDate = new Date(now);
-        startDate.setHours(0, 0, 0, 0);
+        startDate = todayStart;
         break;
       case "yesterday":
-        startDate = new Date(now);
-        startDate.setDate(startDate.getDate() - 1);
-        startDate.setHours(0, 0, 0, 0);
-        endDate = new Date(now);
-        endDate.setDate(endDate.getDate() - 1);
-        endDate.setHours(23, 59, 59, 999);
+        startDate = yesterdayStart;
+        endDate = new Date(todayStart.getTime() - 1);
         break;
       case "this_week":
-        startDate = new Date(now);
-        startDate.setDate(startDate.getDate() - startDate.getDay()); // Sunday start
-        startDate.setHours(0, 0, 0, 0);
+        startDate = weekStart;
         break;
       case "this_month":
-        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        startDate = monthStart;
         break;
       case "last_month":
-        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        endDate = new Date(now.getFullYear(), now.getMonth(), 0);
-        endDate.setHours(23, 59, 59, 999);
+        startDate = lastMonthStart;
+        endDate = new Date(monthStart.getTime() - 1);
         break;
       case "all_time":
       default:
@@ -60,11 +68,6 @@ export async function GET(req: NextRequest) {
 
     const dateMatch = startDate && endDate ? { createdAt: { $gte: startDate, $lte: endDate } } : {};
 
-    // Standard fixed bounds for original metrics (Today's Income / Monthly Income in top cards)
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const oneWeekAgo = new Date(now);
     oneWeekAgo.setDate(now.getDate() - 7);
     const sixMonthsAgo = new Date(now);
@@ -97,29 +100,6 @@ export async function GET(req: NextRequest) {
         $group: {
           _id: null,
           total: { $sum: "$convertedAmount" },
-          todayIncome: {
-            $sum: {
-              $cond: [
-                { $gte: ["$createdAt", todayStart] },
-                "$convertedAmount",
-                0,
-              ],
-            },
-          },
-          monthlyIncome: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    { $gte: ["$createdAt", monthStart] },
-                    { $lt: ["$createdAt", nextMonthStart] },
-                  ],
-                },
-                "$convertedAmount",
-                0,
-              ],
-            },
-          },
         },
       },
     ]);
@@ -232,8 +212,43 @@ export async function GET(req: NextRequest) {
     ]);
 
     const revenue = revenueData[0]?.total || 0;
-    const todaysIncome = revenueData[0]?.todayIncome || 0;
-    const monthlyIncome = revenueData[0]?.monthlyIncome || 0;
+
+    const amountExpr = {
+      $cond: [
+        { $eq: [{ $type: "$amount" }, "string"] },
+        { $toDouble: { $trim: { input: "$amount", chars: " $" } } },
+        "$amount",
+      ],
+    };
+    // Same number of days into last month, for a fair "vs last month" comparison
+    const lastMonthSamePoint = new Date(
+      Math.min(lastMonthStart.getTime() + (now.getTime() - monthStart.getTime()), monthStart.getTime()),
+    );
+    const periodData = await Order.aggregate([
+      { $match: { status: "success", createdAt: { $gte: lastMonthStart, $lt: nextMonthStart } } },
+      { $addFields: { convertedAmount: amountExpr } },
+      {
+        $group: {
+          _id: null,
+          today: { $sum: { $cond: [{ $gte: ["$createdAt", todayStart] }, "$convertedAmount", 0] } },
+          thisMonth: { $sum: { $cond: [{ $gte: ["$createdAt", monthStart] }, "$convertedAmount", 0] } },
+          lastMonthSoFar: {
+            $sum: {
+              $cond: [
+                { $and: [{ $gte: ["$createdAt", lastMonthStart] }, { $lt: ["$createdAt", lastMonthSamePoint] }] },
+                "$convertedAmount",
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+    const todaysIncome = periodData[0]?.today || 0;
+    const monthlyIncome = periodData[0]?.thisMonth || 0;
+    const lastMonthSamePeriodIncome = periodData[0]?.lastMonthSoFar || 0;
+    const monthLabel = new Date(Date.UTC(ly, lm, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+    const lastMonthLabel = new Date(Date.UTC(ly, lm - 1, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 
     const data = {
       orders,
@@ -242,6 +257,9 @@ export async function GET(req: NextRequest) {
       revenue,
       todaysIncome,
       monthlyIncome,
+      lastMonthSamePeriodIncome,
+      monthLabel,
+      lastMonthLabel,
       weeklySales,
       monthlySales,
       topProducts,
